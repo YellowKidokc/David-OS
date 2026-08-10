@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from file_intelligence_hub.api.security import ApiTokenMiddleware
 
@@ -44,6 +45,19 @@ def create_app() -> FastAPI:
     app.include_router(semantic_router)
     app.include_router(top_of_mind_router)
     app.add_middleware(ApiTokenMiddleware)
+    # CORS must be added LAST so it is the outermost middleware: browser
+    # preflight (OPTIONS) requests and 401 responses then still carry CORS
+    # headers. The desk UI (Vite dev server, any localhost/127.0.0.1 port)
+    # calls this API cross-origin, so without this middleware every fetch
+    # fails in the browser even when the API is up ("Failed to load
+    # messages" / offline indicator in Top of Mind Desk).
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
     return app
 
 
